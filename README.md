@@ -1,3 +1,11 @@
+> [!CAUTION]
+> ## NOT FOR PRODUCTION — contribution staging fork only
+> This repository is a **public, non-production fork** of [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent). It exists only to stage a handful of small pull requests back to upstream.
+>
+> - **Do not install from this fork.** No branch, tag, or release here is a distribution. Use the official [upstream releases](https://github.com/NousResearch/hermes-agent/releases) instead.
+> - **Do not clone this into a Hermes workspace, deployment, or agent config.** Branches here may be rebased, force-pushed, or deleted at any time, and this README's notice does not make any branch safe to run.
+> - Issues and pull requests on this fork are not supported; open them upstream.
+
 <p align="center">
   <img src="assets/banner.png" alt="Hermes Agent" width="100%">
 </p>
