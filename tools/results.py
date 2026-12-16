@@ -43,6 +43,7 @@ from typing import Any, Dict, NamedTuple
 
 from agent.model_metadata import CHARS_PER_TOKEN
 from agent.redaction.exact_stream import redact_exact_values
+from hermes_cli.config_schema import ToolOutputSection
 from hermes_constants import hermes_home_key
 from session_rules.media import PRUNED_SUBDIR, SPILLOVER_SUBDIR, archive_refs_in_text
 from tools.registry import _MAX_TOOL_ERROR_CHARS as _TOOL_ERROR_MAX_LEN, registry
@@ -192,17 +193,15 @@ def get_tool_output_limits() -> dict[str, int]:
         return cached
     try:
         from hermes_cli.config import load_config
-        cfg = load_config() or {}
-        section = cfg.get("tool_output") if isinstance(cfg, dict) else None
+        cfg = load_config()
     except Exception:
-        section = None
-    if not isinstance(section, dict):
-        section = {}
+        cfg = None
+    view = ToolOutputSection.from_config(cfg if isinstance(cfg, dict) else None)
     _cached_limits[key] = limits = {
-        "max_bytes": _coerce_positive_int(section.get("max_bytes"), DEFAULT_MAX_BYTES),
-        "max_lines": _coerce_positive_int(section.get("max_lines"), DEFAULT_MAX_LINES),
-        "max_line_length": _coerce_positive_int(
-            section.get("max_line_length"), DEFAULT_MAX_LINE_LENGTH)}
+        "max_bytes": view.max_bytes,
+        "max_lines": view.max_lines,
+        "max_line_length": view.max_line_length,
+    }
     return limits
 
 

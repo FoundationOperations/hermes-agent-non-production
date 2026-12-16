@@ -153,12 +153,9 @@ def run_live_checks(issues: list[str]) -> list[ProbeResult]:
     """Run one bounded, read-only probe per configured tool backend — sequential by design (predictable output
     ordering). Appends a remediation line to ``issues`` per failed probe; skipped backends never append."""
     from hermes_cli.config import load_config_readonly
+    from hermes_cli.config_schema import DoctorSection
     config = load_config_readonly()
-    try:
-        timeout = float((config.get("doctor") or {}).get("live_probe_timeout", DEFAULT_PROBE_TIMEOUT))
-    except (TypeError, ValueError):
-        timeout = DEFAULT_PROBE_TIMEOUT
-    timeout = max(1.0, timeout)
+    timeout = DoctorSection.from_config(config).live_probe_timeout
     _section("Live Backend Probes (opt-in, real calls)")
     results: list[ProbeResult] = [
         _run_one(name, lambda n=name, spec=spec: _keyed_probe(n, *spec, timeout), issues)

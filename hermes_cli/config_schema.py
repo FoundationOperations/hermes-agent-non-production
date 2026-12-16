@@ -461,6 +461,148 @@ class AttachmentsSection(SectionSchema):
     storage: str
 
 
+# ---- Wave 2 registered sections -----------------------------------------------------------------
+
+
+class ToolOutputSection(SectionSchema):
+    SECTION_PATH = ("tool_output",)
+    FIELDS = (
+        FieldSpec(
+            "max_bytes",
+            50_000,
+            FieldKind.INT,
+            min_value=1,
+            hint="Set tool_output.max_bytes to a positive integer.",
+        ),
+        FieldSpec(
+            "max_lines",
+            2000,
+            FieldKind.INT,
+            min_value=1,
+            hint="Set tool_output.max_lines to a positive integer.",
+        ),
+        FieldSpec(
+            "max_line_length",
+            2000,
+            FieldKind.INT,
+            min_value=1,
+            hint="Set tool_output.max_line_length to a positive integer.",
+        ),
+    )
+    max_bytes: int
+    max_lines: int
+    max_line_length: int
+
+
+class PrivacySection(SectionSchema):
+    SECTION_PATH = ("privacy",)
+    FIELDS = (
+        FieldSpec(
+            "redact_pii",
+            False,
+            FieldKind.BOOL,
+            hint="Set privacy.redact_pii to true or false.",
+        ),
+    )
+    redact_pii: bool
+
+
+class HumanDelaySection(SectionSchema):
+    SECTION_PATH = ("human_delay",)
+    FIELDS = (
+        FieldSpec(
+            "mode",
+            "off",
+            FieldKind.STR,
+            choices=frozenset({"off", "natural", "custom"}),
+            hint="Set human_delay.mode to 'off', 'natural', or 'custom'.",
+        ),
+        FieldSpec(
+            "min_ms",
+            800,
+            FieldKind.INT,
+            min_value=0,
+            hint="Set human_delay.min_ms to a non-negative integer.",
+        ),
+        FieldSpec(
+            "max_ms",
+            2500,
+            FieldKind.INT,
+            min_value=0,
+            hint="Set human_delay.max_ms to a non-negative integer.",
+        ),
+    )
+    mode: str
+    min_ms: int
+    max_ms: int
+
+
+class GoalsSection(SectionSchema):
+    SECTION_PATH = ("goals",)
+    FIELDS = (
+        FieldSpec(
+            "max_turns",
+            250,
+            FieldKind.INT,
+            min_value=1,
+            hint="Set goals.max_turns to a positive integer.",
+        ),
+    )
+    max_turns: int
+
+
+class LoopsSection(SectionSchema):
+    SECTION_PATH = ("loops",)
+    FIELDS = (
+        FieldSpec(
+            "min_interval_seconds",
+            30,
+            FieldKind.INT,
+            min_value=5,
+            hint="Set loops.min_interval_seconds to an integer >= 5.",
+        ),
+        FieldSpec(
+            "max_ticks",
+            100,
+            FieldKind.INT,
+            min_value=0,
+            hint="Set loops.max_ticks to a non-negative integer (0 = unlimited).",
+        ),
+        FieldSpec(
+            "self_paced_floor_seconds",
+            60,
+            FieldKind.INT,
+            min_value=10,
+            hint="Set loops.self_paced_floor_seconds to an integer >= 10.",
+        ),
+        FieldSpec(
+            "self_paced_ceiling_seconds",
+            900,
+            FieldKind.INT,
+            min_value=10,
+            hint="Set loops.self_paced_ceiling_seconds to an integer >= 10.",
+        ),
+    )
+    min_interval_seconds: int
+    max_ticks: int
+    self_paced_floor_seconds: int
+    self_paced_ceiling_seconds: int
+
+
+class DoctorSection(SectionSchema):
+    SECTION_PATH = ("doctor",)
+    FIELDS = (
+        FieldSpec(
+            "live_probe_timeout",
+            10,
+            FieldKind.FLOAT,
+            min_value=1.0,
+            hint="Set doctor.live_probe_timeout to a number >= 1.",
+        ),
+    )
+    live_probe_timeout: float
+
+
 def validate_registered_sections(config: Mapping[str, Any]) -> list[ConfigIssue]:
     """Validate every registered section present in *config* and return :class:`ConfigIssue`s."""
     issues: list[ConfigIssue] = []

@@ -192,3 +192,55 @@ def test_validate_config_structure_and_runtime_readers_share_one_parser(monkeypa
     assert any("database.journal_mode" in m for m in messages)
     assert any("attachments.storage" in m for m in messages)
     assert any("fallback.min_switch_reset_seconds" in m for m in messages)
+
+
+def test_wave2_sections_defaults_parsing_and_validation():
+    """Wave 2 sections own DEFAULT_CONFIG, parse coerced/invalid values safely, and surface issues."""
+    from hermes_cli.config_defaults import DEFAULT_CONFIG
+    from hermes_cli.config_schema import (
+        DoctorSection,
+        GoalsSection,
+        HumanDelaySection,
+        LoopsSection,
+        PrivacySection,
+        ToolOutputSection,
+    )
+
+    for key, cls in (
+        ("tool_output", ToolOutputSection),
+        ("privacy", PrivacySection),
+        ("human_delay", HumanDelaySection),
+        ("goals", GoalsSection),
+        ("loops", LoopsSection),
+        ("doctor", DoctorSection),
+    ):
+        assert DEFAULT_CONFIG[key] == cls.defaults()
+
+    # Privacy handles YAML string booleans accurately (never bool("false") == True).
+    assert PrivacySection.from_config({"privacy": {"redact_pii": "false"}}).redact_pii is False
+    assert PrivacySection.from_config({"privacy": {"redact_pii": "yes"}}).redact_pii is True
+
+    # Bounds and invalid values fall back to declared defaults and report structured ConfigIssues.
+    issues = validate_config_structure(
+        {
+            "tool_output": {"max_bytes": 0, "max_lines": -5},
+            "privacy": {"redact_pii": "maybe"},
+            "human_delay": {"mode": "turbo", "min_ms": -1},
+            "goals": {"max_turns": 0},
+            "loops": {"min_interval_seconds": 2, "self_paced_floor_seconds": 3},
+            "doctor": {"live_probe_timeout": 0.5},
+        }
+    )
+    messages = [i.message for i in issues]
+    for path in (
+        "tool_output.max_bytes",
+        "tool_output.max_lines",
+        "privacy.redact_pii",
+        "human_delay.mode",
+        "human_delay.min_ms",
+        "goals.max_turns",
+        "loops.min_interval_seconds",
+        "loops.self_paced_floor_seconds",
+        "doctor.live_probe_timeout",
+    ):
+        assert any(path in m for m in messages), f"Missing ConfigIssue for {path}: {messages}"

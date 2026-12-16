@@ -505,30 +505,28 @@ class GatewayConfigLoadersMixin:
         ``None`` when off (#116895). ``natural`` is the fixed 800-2500 range; ``custom`` reads the
         bounds and rejects non-integer, negative or inverted values with a warning naming the key,
         falling back to the natural range instead of letting ``random.uniform`` raise at send."""
-        mode = str(cfg_get(config, "human_delay", "mode", default="off") or "off").strip().lower()
-        if mode == "off":
-            return None
-        lo, hi = DEFAULT_HUMAN_DELAY_RANGE_MS
-        if mode != "natural":
-            if mode != "custom":
-                logger.warning("human_delay.mode=%r is not off/natural/custom; using natural", mode)
+        from hermes_cli.config_schema import HumanDelaySection
+
+        view = HumanDelaySection.from_config(config)
+        for problem in view.problems:
+            if problem.path == "human_delay.mode":
+                logger.warning("human_delay.mode=%r is not off/natural/custom; using natural", problem.found)
                 return DEFAULT_HUMAN_DELAY_RANGE_MS
-            bounds = []
-            for key, default in (("min_ms", lo), ("max_ms", hi)):
-                raw = cfg_get(config, "human_delay", key, default=None)
-                try:
-                    value = default if raw is None or raw == "" else int(raw)
-                    if value < 0:
-                        raise ValueError(raw)
-                except (TypeError, ValueError):
-                    logger.warning("human_delay.%s=%r is not a non-negative integer; using %s", key, raw, default)
-                    value = default
-                bounds.append(value)
-            lo, hi = bounds
-            if lo > hi:
-                logger.warning("human_delay.min_ms=%s exceeds human_delay.max_ms=%s; using natural range", lo, hi)
-                lo, hi = DEFAULT_HUMAN_DELAY_RANGE_MS
-        return lo, hi
+        if view.mode == "off":
+            return None
+        if view.mode == "natural":
+            return DEFAULT_HUMAN_DELAY_RANGE_MS
+        for problem in view.problems:
+            if problem.path in ("human_delay.min_ms", "human_delay.max_ms") and problem.found != "":
+                logger.warning("%s", problem.message)
+        if view.min_ms > view.max_ms:
+            logger.warning(
+                "human_delay.min_ms=%s exceeds human_delay.max_ms=%s; using natural range",
+                view.min_ms,
+                view.max_ms,
+            )
+            return DEFAULT_HUMAN_DELAY_RANGE_MS
+        return view.min_ms, view.max_ms
 
     def _snapshot_profile_busy_modes(self, profile_name: str, config: dict) -> None:
         """Cache a routed profile's busy policy and pacing for this gateway lifetime."""
